@@ -1,0 +1,35 @@
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Python
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+build/
+dist/
+
+# Datos locales (velas, bases SQLite)
+data/
+*.sqlite3
+*.db
+
+# Web
+web/node_modules/
+web/.next/
+web/out/
+web/cache/
+*.tsbuildinfo
+
+# Sistema / editores
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Estado local del puente MT5
+.bridge_state.json

@@ -1,0 +1,31 @@
+[project]
+name = "risk-pilot"
+version = "0.1.0"
+requires-python = ">=3.13,<3.14"
+
+[tool.uv]
+package = false
+
+[tool.uv.workspace]
+members = ["core", "api", "worker", "bridge"]
+
+[tool.uv.sources]
+riesgo-core = { workspace = true }
+riesgo-api = { workspace = true }
+
+[dependency-groups]
+dev = ["pytest>=8.3", "ruff>=0.8", "httpx>=0.28"]
+
+[tool.ruff]
+line-length = 120
+target-version = "py313"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "B", "UP"]
+
+[tool.pytest.ini_options]
+testpaths = ["core/tests", "api/tests", "worker/tests", "bridge/tests"]
+addopts = "-q --import-mode=importlib"
+
+[tool.ruff.lint.isort]
+known-first-party = ["riesgo_core", "riesgo_api", "riesgo_worker", "riesgo_bridge"]

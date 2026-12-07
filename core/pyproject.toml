@@ -1,0 +1,13 @@
+[project]
+name = "riesgo-core"
+version = "0.1.0"
+description = "Núcleo puro: motor de riesgo, calculadora, contratos y estrategias. Sin BD ni red."
+requires-python = ">=3.13,<3.14"
+dependencies = ["pydantic>=2.10", "numpy>=2.1", "pandas>=2.2", "scikit-learn>=1.6", "joblib>=1.4"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/riesgo_core"]

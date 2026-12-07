@@ -1,0 +1,10 @@
+[
+  {"title": "Non-Farm Employment Change", "country": "USD", "date": "2026-12-04T08:30:00-05:00", "impact": "High", "forecast": "", "previous": ""},
+  {"title": "Unemployment Claims", "country": "USD", "date": "2026-12-03T08:30:00-05:00", "impact": "Medium", "forecast": "", "previous": ""},
+  {"title": "German Factory Orders m/m", "country": "EUR", "date": "2026-12-04T03:00:00-05:00", "impact": "Low", "forecast": "", "previous": ""},
+  {"title": "Bank Holiday", "country": "JPY", "date": "2026-12-03T19:00:00-05:00", "impact": "Holiday", "forecast": "", "previous": ""},
+  {"title": "Sin zona horaria", "country": "USD", "date": "2026-12-04T08:30:00", "impact": "High"},
+  {"title": "Fecha rota", "country": "USD", "date": "no-es-fecha", "impact": "High"},
+  {"title": "Sin pais", "date": "2026-12-04T08:30:00-05:00", "impact": "High"},
+  "basura"
+]

@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+/* Tokens de Risk Pilot. Estados de riesgo SIEMPRE con texto + icono, nunca solo color. */
+@theme {
+  --color-fondo: #0b0f14;
+  --color-panel: #12171e;
+  --color-panel-2: #182029;
+  --color-borde: #232c37;
+  --color-tenue: #8b97a6;
+
+  --color-ok: #34d399;      /* Permitido */
+  --color-ok-bg: #0f2a22;
+  --color-pausa: #fbbf24;   /* En pausa */
+  --color-pausa-bg: #2e2410;
+  --color-bloq: #f87171;    /* Bloqueado / No viable */
+  --color-bloq-bg: #301616;
+  --color-info: #60a5fa;
+  --color-info-bg: #13223a;
+  --color-acento: #34d399;
+}
+
+html { color-scheme: dark; -webkit-tap-highlight-color: transparent; }
+body { background: var(--color-fondo); }
+
+/* Números tabulares para cifras de riesgo y P&L */
+.num { font-variant-numeric: tabular-nums; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
