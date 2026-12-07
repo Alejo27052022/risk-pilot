@@ -1,6 +1,7 @@
 // Service worker de Risk Pilot: caché del shell, página sin conexión y Web Push.
 // Nunca cachea /api: los datos de riesgo siempre vienen frescos de la API (o fallan a la vista).
-const VERSION = "rp-v1";
+const DEV = new URL(self.location.href).searchParams.has("dev");
+const VERSION = DEV ? "rp-dev" : "rp-v2";
 const SHELL = ["/offline.html", "/icon-192.png", "/icon-512.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -28,7 +29,8 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   // Estáticos versionados de Next e iconos: caché primero.
-  if (url.pathname.startsWith("/_next/static/") || SHELL.includes(url.pathname)) {
+  // En desarrollo los chunks no llevan hash: nunca se cachean.
+  if (!DEV && (url.pathname.startsWith("/_next/static/") || SHELL.includes(url.pathname))) {
     event.respondWith(
       caches.match(req).then(
         (hit) =>

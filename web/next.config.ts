@@ -4,6 +4,8 @@ import type { NextConfig } from "next";
 const api = process.env.API_INTERNAL_URL ?? "http://localhost:8000";
 
 const config: NextConfig = {
+  // Solo en la imagen de producción (docker/web.prod.Dockerfile); en desarrollo no cambia nada.
+  output: process.env.NEXT_OUTPUT === "standalone" ? "standalone" : undefined,
   async rewrites() {
     return [{ source: "/api/:path*", destination: `${api}/:path*` }];
   },

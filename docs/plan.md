@@ -36,5 +36,9 @@ Orden obligatorio (spec 008 §11). Cada fase: brief en `specs/`, rama `feature/F
 - [x] Backend: revisión de plan y resumen semanal con Claude API.
 - [ ] Prueba real con `ANTHROPIC_API_KEY`.
 
+## Producción autoalojada
+- [x] Imágenes prod, `docker-compose.prod.yml` con Caddy (HTTPS), backups, job CI `docker`.
+- [ ] Dominio/DNS y puertos 80/443 del usuario; instalar la PWA en el móvil.
+
 ## F8 · Nube (después, Sonnet)
 - [ ] MetaApi, AWS ECS Fargate, despliegue con GitHub Actions.

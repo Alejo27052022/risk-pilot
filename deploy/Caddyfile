@@ -1,0 +1,17 @@
+# Única entrada pública (80/443). HTTPS automático con Let's Encrypt para {$DOMAIN}.
+# Modo LAN / pruebas (certificado propio de Caddy): poner TLS_MODE="tls internal" en .env.
+{
+	{$ACME_EMAIL_LINE:}
+}
+
+{$DOMAIN:localhost} {
+	{$TLS_MODE:}
+	encode zstd gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options nosniff
+		Referrer-Policy strict-origin-when-cross-origin
+		-Server
+	}
+	reverse_proxy web:3000
+}

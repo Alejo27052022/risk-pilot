@@ -89,23 +89,36 @@ def trades_remaining(limit: int, used: int) -> int:
 
 
 def day_status(
-    stored: str | None, paused_until: datetime | None, now: datetime, remaining: int, loss_limit_hit: bool
-) -> tuple[DecisionStatus, list[str]]:
-    """Estado del día para el dashboard: lo guardado en day_states, endurecido por los límites vigentes."""
-    reasons: list[str] = []
+    stored: str | None,
+    paused_until: datetime | None,
+    now: datetime,
+    remaining: int,
+    loss_limit_hit: bool,
+    stored_reason: str = "",
+) -> tuple[DecisionStatus, list[dict[str, str]]]:
+    """Estado del día para el dashboard: lo guardado en day_states (con su motivo real, separado por "; "),
+    endurecido por los límites vigentes."""
+    reasons: list[dict[str, str]] = []
     status = DecisionStatus.PERMITIDO
+    detalle = [m.strip() for m in (stored_reason or "").split(";") if m.strip()]
     if stored == DecisionStatus.BLOQUEADO:
         status = DecisionStatus.BLOQUEADO
-        reasons.append("Día bloqueado")
+        reasons += [{"code": "dia_bloqueado", "message": m} for m in detalle] or [
+            {"code": "dia_bloqueado", "message": "Día bloqueado"}
+        ]
     elif stored == DecisionStatus.EN_PAUSA and paused_until and paused_until > now:
         status = DecisionStatus.EN_PAUSA
-        reasons.append("Pausa tras pérdida")
+        reasons += [{"code": "pausa", "message": m} for m in detalle] or [
+            {"code": "pausa", "message": "Pausa tras pérdida"}
+        ]
     if loss_limit_hit:
         status = DecisionStatus.BLOQUEADO
-        reasons.append("Límite de pérdida diaria alcanzado")
+        if not any("érdida diaria" in r["message"] for r in reasons):
+            reasons.append({"code": "perdida_diaria", "message": "Límite de pérdida diaria alcanzado"})
     if remaining <= 0:
         status = DecisionStatus.BLOQUEADO
-        reasons.append("Sin operaciones restantes hoy")
+        if not any("operaciones permitidas" in r["message"] for r in reasons):
+            reasons.append({"code": "sin_operaciones", "message": "Sin operaciones restantes hoy"})
     return status, reasons
 
 
@@ -131,20 +144,46 @@ def expectancy_by_strategy(rows: Iterable[tuple[str | None, float, float | None]
 
 # ---------------------------------------------------------------- consultas
 def position_summaries(db: Session, pairs: Sequence[tuple[int, int]]) -> dict[tuple[int, int], dict]:
-    """(account_id, position_id) → símbolo, lado de apertura, P&L total y cierre, desde los deals."""
+    """(account_id, position_id) → símbolo, lado, volumen y precio de apertura, P&L total y cierre, desde los deals."""
     if not pairs:
         return {}
     rows = db.execute(
-        select(Deal.account_id, Deal.position_id, Deal.symbol, Deal.side, Deal.entry, Deal.executed_at, PNL)
+        select(
+            Deal.account_id,
+            Deal.position_id,
+            Deal.symbol,
+            Deal.side,
+            Deal.entry,
+            Deal.executed_at,
+            PNL,
+            Deal.volume,
+            Deal.price,
+        )
         .where(tuple_(Deal.account_id, Deal.position_id).in_(list(pairs)))
         .order_by(Deal.executed_at)
     )
     out: dict[tuple[int, int], dict] = {}
-    for acc, pos, symbol, side, entry, at, pnl in rows:
-        s = out.setdefault((acc, pos), {"symbol": symbol, "side": None, "pnl": 0.0, "closed_at": None})
+    for acc, pos, symbol, side, entry, at, pnl, volume, price in rows:
+        s = out.setdefault(
+            (acc, pos),
+            {
+                "symbol": symbol,
+                "side": None,
+                "pnl": 0.0,
+                "closed_at": None,
+                "volume": None,
+                "price_open": None,
+                "price_close": None,
+                "opened_at": None,
+            },
+        )
         s["pnl"] = round(s["pnl"] + float(pnl), 2)
         if entry in ("in", "inout") and s["side"] is None:
             s["side"] = side
+            s["volume"] = float(volume)
+            s["price_open"] = float(price)
+            s["opened_at"] = at
         if entry in ("out", "inout"):
             s["closed_at"] = at
+            s["price_close"] = float(price)
     return out

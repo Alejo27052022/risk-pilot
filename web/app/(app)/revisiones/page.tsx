@@ -7,6 +7,12 @@ import { fecha } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 type Filtro = "todas" | "plan" | "semanal";
+const VEREDICTO: Record<string, string> = {
+  alineado: "Alineado",
+  con_reservas: "Con reservas",
+  no_alineado: "No alineado",
+  sin_veredicto: "Sin veredicto",
+};
 const NOMBRE: Record<string, string> = { plan: "Revisión de plan", semanal: "Resumen semanal" };
 
 export default function RevisionesPage() {
@@ -71,7 +77,7 @@ export default function RevisionesPage() {
                   <FilaEnlace
                     href={`/revisiones/${r.id}`}
                     titulo={NOMBRE[r.kind] ?? r.kind}
-                    detalle={`${fecha(r.created_at)}${r.ref_id ? ` · plan #${r.ref_id}` : ""}`}
+                    detalle={`${fecha(r.created_at)}${r.ref_id ? ` · plan #${r.ref_id}` : ""}${r.verdict ? ` · ${VEREDICTO[r.verdict] ?? r.verdict}` : ""}`}
                   />
                 </li>
               ))}

@@ -40,3 +40,13 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm build
+
+  docker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Imagen de producción de la API/worker
+        run: docker build -f docker/python.prod.Dockerfile -t riesgo-python:ci .
+      - name: Imagen de producción de la web
+        run: docker build -f docker/web.prod.Dockerfile -t riesgo-web:ci .

@@ -15,7 +15,7 @@ import {
   Tarjeta,
 } from "@/components/ui";
 import { api, ApiError, type Decision, type S } from "@/lib/api";
-import { num } from "@/lib/format";
+import { num, usd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { Resultado } from "./resultado";
 
@@ -158,7 +158,8 @@ export function Calculadora() {
             />
             {simbolo && (
               <p className="-mt-2 text-xs text-tenue">
-                Spread {num(simbolo.spread, 4)} · contrato {num(simbolo.contract_size, 4)}
+                Spread {num(simbolo.spread, 4)} · contrato {num(simbolo.contract_size, 4)} · lote mín.{" "}
+                {num(simbolo.min_lot, 4)} · paso {num(simbolo.lot_step, 4)} · comisión {usd(simbolo.commission_per_lot)}/lote
               </p>
             )}
             <Segmentos
@@ -184,7 +185,10 @@ export function Calculadora() {
               value={f.origen}
               onChange={(v) => set("origen", v)}
               opciones={[
-                ...(cuentas.data ?? []).map((c) => ({ valor: String(c.id), texto: `${c.broker} ${c.login}${c.is_demo ? " (demo)" : ""}` })),
+                ...(cuentas.data ?? []).map((c) => ({
+                  valor: String(c.id),
+                  texto: `${c.broker} ${c.login}${c.is_demo ? " (demo)" : ""}${c.balance != null ? ` · ${usd(c.balance)}` : ""}`,
+                })),
                 { valor: "manual", texto: "Balance manual" },
               ]}
             />

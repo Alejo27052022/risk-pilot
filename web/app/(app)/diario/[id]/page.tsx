@@ -5,7 +5,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { Pnl } from "@/components/diario/pnl";
 import { Aviso, Boton, Cargando, Dato, Encabezado, ErrorCaja, Tarjeta } from "@/components/ui";
 import { api, ApiError, type S } from "@/lib/api";
-import { fecha } from "@/lib/format";
+import { fecha, num } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 type Entrada = S<"JournalOut">;
@@ -106,7 +106,11 @@ function Formulario({ e0, sugerencias }: { e0: Entrada; sugerencias: string[] })
               <Pnl v={e.pnl} />
             </p>
           </div>
+          <Dato etiqueta="Volumen" valor={e.volume != null ? `${num(e.volume, 4)} lotes` : "—"} />
+          <Dato etiqueta="Apertura" valor={fecha(e.opened_at)} />
+          <Dato etiqueta="Precio de entrada" valor={e.price_open != null ? num(e.price_open, 5) : "—"} />
           <Dato etiqueta="Cierre" valor={fecha(e.closed_at)} />
+          <Dato etiqueta="Precio de salida" valor={e.price_close != null ? num(e.price_close, 5) : "—"} />
         </div>
       </Tarjeta>
 

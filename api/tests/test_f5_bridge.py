@@ -295,3 +295,22 @@ def test_push_vapid_public_key(client, db, monkeypatch):
     assert client.get("/push/vapid-public-key").json() == {"key": "BClavePublica"}
     monkeypatch.delenv("VAPID_PUBLIC_KEY")
     get_settings.cache_clear()
+
+
+def test_cuentas_incluyen_balance_y_equity_del_ultimo_snapshot(client, db):
+    u = _session(client, db)
+    login = _login_num()
+    body = {"login": login, "server": "Exness-MT5Trial", "is_demo": True, "investor_password": INVESTOR}
+    assert client.post("/accounts", json=body).json()["balance"] is None
+    acc = db.scalar(select(Account).where(Account.login == login))
+    now = datetime.now(UTC)
+    db.add_all(
+        [
+            BalanceSnapshot(account_id=acc.id, taken_at=now - timedelta(hours=2), balance=90, equity=91),
+            BalanceSnapshot(account_id=acc.id, taken_at=now - timedelta(hours=1), balance=98.6, equity=99.1),
+        ]
+    )
+    db.commit()
+    mine = next(a for a in client.get("/accounts").json() if a["login"] == login)
+    assert mine["balance"] == 98.6 and mine["equity"] == 99.1 and "last_sync_at" in mine
+    assert u.id == acc.user_id

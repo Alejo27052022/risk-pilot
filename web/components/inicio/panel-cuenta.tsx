@@ -6,19 +6,21 @@ import { Cargando, Dato, ErrorCaja, EstadoBadge, Motivos, Segmentos, Tarjeta, Va
 import { fecha, hora, num, pct, usd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 import { qs } from "@/lib/api";
-import type { Dashboard, EstrategiaFila } from "./tipos";
+import type { S } from "@/lib/api";
+
+type Dashboard = S<"DashboardOut">;
+type EstrategiaFila = S<"StrategyRowOut">;
 
 const tono = (v: number) => (v > 0 ? "ok" : v < 0 ? "bloq" : undefined);
 const signoTxt = (v: number) => (v > 0 ? "Ganancia" : v < 0 ? "Pérdida" : "Sin cambio");
 
 function EstadoDia({ d }: { d: Dashboard }) {
   const { day } = d;
-  const motivos = day.reasons.map((m, i) => ({ code: String(i), message: m }));
   return (
     <Tarjeta className="space-y-3">
       <p className="text-sm text-tenue">Estado del día</p>
       <EstadoBadge estado={day.status} grande />
-      <Motivos motivos={motivos} />
+      <Motivos motivos={day.reasons} />
       {day.status === "en_pausa" && day.paused_until && (
         <p className="text-sm text-pausa">Pausa hasta las {hora(day.paused_until, day.timezone)}.</p>
       )}

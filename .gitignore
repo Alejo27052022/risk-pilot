@@ -24,6 +24,8 @@ web/.next/
 web/out/
 web/cache/
 *.tsbuildinfo
+# Lo genera Next (dev/build/typegen) con rutas distintas según el modo
+web/next-env.d.ts
 
 # Sistema / editores
 .DS_Store

@@ -605,6 +605,10 @@ export interface components {
             last_sync_at: string | null;
             /** Has Password */
             has_password: boolean;
+            /** Balance */
+            balance?: number | null;
+            /** Equity */
+            equity?: number | null;
         };
         /** BacktestOut */
         BacktestOut: {
@@ -633,6 +637,17 @@ export interface components {
             created_at: string;
             /** Ruin */
             ruin: components["schemas"]["RuinOut"][];
+        };
+        /** BacktestRowOut */
+        BacktestRowOut: {
+            /** Partition */
+            partition: string;
+            /** Symbol */
+            symbol: string;
+            /** N Trades */
+            n_trades: number;
+            /** Expectancy R */
+            expectancy_r: number | null;
         };
         /** Body_upload_screenshot_journal__entry_id__screenshot_post */
         Body_upload_screenshot_journal__entry_id__screenshot_post: {
@@ -747,6 +762,54 @@ export interface components {
             required?: boolean | null;
             /** Active */
             active?: boolean | null;
+        };
+        /** CurvePointOut */
+        CurvePointOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Balance */
+            balance: number;
+            /** Equity */
+            equity: number;
+        };
+        /** DashboardOut */
+        DashboardOut: {
+            /** Account Id */
+            account_id: number;
+            /** Balance */
+            balance: number | null;
+            pnl: components["schemas"]["PnlPeriodsOut"];
+            /** Balance Curve */
+            balance_curve: components["schemas"]["CurvePointOut"][];
+            day: components["schemas"]["DayOut"];
+            /** Mistakes */
+            mistakes: components["schemas"]["MistakeCountOut"][];
+            /** Strategies */
+            strategies: components["schemas"]["StrategyRowOut"][];
+        };
+        /** DayOut */
+        DayOut: {
+            /** Status */
+            status: string;
+            /** Reasons */
+            reasons: components["schemas"]["ReasonOut"][];
+            /** Paused Until */
+            paused_until: string | null;
+            /** Trades Used */
+            trades_used: number;
+            /** Trades Limit */
+            trades_limit: number;
+            /** Trades Remaining */
+            trades_remaining: number;
+            /** Profile */
+            profile: string | null;
+            /** Daily Loss Limit Pct */
+            daily_loss_limit_pct: number;
+            /** Timezone */
+            timezone: string;
         };
         /** DealIn */
         DealIn: {
@@ -886,6 +949,14 @@ export interface components {
             side: string | null;
             /** Pnl */
             pnl: number | null;
+            /** Volume */
+            volume: number | null;
+            /** Price Open */
+            price_open: number | null;
+            /** Price Close */
+            price_close: number | null;
+            /** Opened At */
+            opened_at: string | null;
             /** Closed At */
             closed_at: string | null;
             /** Reason */
@@ -967,6 +1038,13 @@ export interface components {
             /** Last Loss At */
             last_loss_at?: string | null;
         };
+        /** MistakeCountOut */
+        MistakeCountOut: {
+            /** Mistake */
+            mistake: string;
+            /** Count */
+            count: number;
+        };
         /** MistakeOut */
         MistakeOut: {
             /** Mistake */
@@ -1019,6 +1097,24 @@ export interface components {
             /** Output Tokens */
             output_tokens: number | null;
         };
+        /** PnlDayOut */
+        PnlDayOut: {
+            /** Day */
+            day: string;
+            /** Pnl */
+            pnl: number;
+        };
+        /** PnlPeriodsOut */
+        PnlPeriodsOut: {
+            /** Day */
+            day: number;
+            /** Week */
+            week: number;
+            /** Month */
+            month: number;
+            /** By Day */
+            by_day: components["schemas"]["PnlDayOut"][];
+        };
         /** PositionIn */
         PositionIn: {
             /** Ticket */
@@ -1059,6 +1155,13 @@ export interface components {
         };
         /** Reason */
         Reason: {
+            /** Code */
+            code: string;
+            /** Message */
+            message: string;
+        };
+        /** ReasonOut */
+        ReasonOut: {
             /** Code */
             code: string;
             /** Message */
@@ -1154,6 +1257,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Verdict */
+            verdict?: string | null;
             /** Input */
             input: {
                 [key: string]: unknown;
@@ -1189,6 +1294,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Verdict */
+            verdict?: string | null;
         };
         /** RuinOut */
         RuinOut: {
@@ -1419,6 +1526,25 @@ export interface components {
             hypothesis: string;
             /** Backtests */
             backtests: components["schemas"]["BacktestOut"][];
+        };
+        /** StrategyRowOut */
+        StrategyRowOut: {
+            /** Strategy */
+            strategy: string;
+            /** N Trades */
+            n_trades: number;
+            /** Win Rate */
+            win_rate: number;
+            /** Total Pnl */
+            total_pnl: number;
+            /** Avg Pnl */
+            avg_pnl: number;
+            /** Expectancy R */
+            expectancy_r: number | null;
+            /** N With Risk */
+            n_with_risk: number;
+            /** Backtest */
+            backtest: components["schemas"]["BacktestRowOut"][];
         };
         /**
          * SubscribeIn
@@ -2519,6 +2645,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 offset?: number;
+                account_id?: number | null;
             };
             header?: never;
             path?: never;
@@ -2741,7 +2868,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["DashboardOut"];
                 };
             };
             /** @description Validation Error */

@@ -4,7 +4,7 @@ import { useState } from "react";
 import { aNumero, Aviso, Boton, Campo, CampoNumero, Interruptor, Selector, Tarjeta } from "@/components/ui";
 import { api, ApiError, type S } from "@/lib/api";
 import { fecha } from "@/lib/format";
-import { EMOCIONES, IMPACTOS, nEnt, TIPOS, ZONAS, type Perfil, type Reglas, type Tipo } from "./reglas";
+import { EMOCIONES, ETIQUETAS, IMPACTOS, nEnt, TIPOS, ZONAS, type Perfil, type Reglas, type Tipo } from "./reglas";
 
 type PerfilF = { name: string; min: string; max: string; ops: string; riesgo: string; tipos: Tipo[] };
 
@@ -88,6 +88,7 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
   const [nota, setNota] = useState("");
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [rutas, setRutas] = useState<Record<string, string>>({});
   const [resultado, setResultado] = useState<string | null>(null);
   const set = <K extends keyof Form>(k: K, v: Form[K]) => setF((x) => ({ ...x, [k]: v }));
   const setPerfil = (i: number, p: Partial<PerfilF>) =>
@@ -96,9 +97,14 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
       f.perfiles.map((x, j) => (j === i ? { ...x, ...p } : x)),
     );
 
+  /** Error 422 de un campo global (`values.<campo>`) o de un perfil (`values.profiles.<i>.<campo>`). */
+  const er = (k: string) => rutas[`values.${k}`];
+  const erP = (i: number, k: string) => rutas[`values.profiles.${i}.${k}`];
+
   async function guardar(e: React.FormEvent) {
     e.preventDefault();
     setError(null);
+    setRutas({});
     setResultado(null);
     const nums = [f.ops, f.opsCorto, f.perdida, f.riesgo, f.rr, f.pausa, f.racha, f.noticiasMin];
     if (nums.some((n) => aNumero(n) === null)) return setError("Completa todos los números de límites, disciplina y noticias.");
@@ -149,13 +155,17 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
       setNota("");
       alGuardar();
     } catch (err) {
-      setError(
-        err instanceof ApiError && err.status === 422
-          ? "Algún valor no es válido (por ejemplo, el balance máximo debe ser mayor que el mínimo). Revísalos."
-          : err instanceof ApiError
-            ? err.message
-            : "Error inesperado.",
-      );
+      if (err instanceof ApiError && err.status === 422 && Object.keys(err.rutas).length) {
+        setRutas(err.rutas);
+        const nombres = Object.keys(err.rutas).map((r) => {
+          const p = r.split(".");
+          const campo = p[p.length - 1];
+          if (p.includes("profiles") && p.length > p.indexOf("profiles") + 1 && !Number.isNaN(Number(p[p.indexOf("profiles") + 1])))
+            return `Perfil ${Number(p[p.indexOf("profiles") + 1]) + 1}`;
+          return ETIQUETAS[campo] ?? err.rutas[r];
+        });
+        setError(`Revisa: ${[...new Set(nombres)].join(", ")}.`);
+      } else setError(err instanceof ApiError ? err.message : "Error inesperado.");
     } finally {
       setGuardando(false);
     }
@@ -165,11 +175,11 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
     <form onSubmit={guardar} className="space-y-4" noValidate>
       <Tarjeta titulo="Límites">
         <div className="space-y-3">
-          <CampoNumero label="Operaciones por día" value={f.ops} onChange={(v) => set("ops", v)} />
-          <CampoNumero label="Operaciones por día en modo TP/SL corto" value={f.opsCorto} onChange={(v) => set("opsCorto", v)} />
-          <CampoNumero label="Pérdida diaria máxima" sufijo="%" value={f.perdida} onChange={(v) => set("perdida", v)} />
-          <CampoNumero label="Riesgo máximo por operación" sufijo="%" value={f.riesgo} onChange={(v) => set("riesgo", v)} />
-          <CampoNumero label="R:R mínimo" value={f.rr} onChange={(v) => set("rr", v)} />
+          <CampoNumero label="Operaciones por día" value={f.ops} error={er("max_trades_day")} onChange={(v) => set("ops", v)} />
+          <CampoNumero label="Operaciones por día en modo TP/SL corto" value={f.opsCorto} error={er("max_trades_day_short_mode")} onChange={(v) => set("opsCorto", v)} />
+          <CampoNumero label="Pérdida diaria máxima" sufijo="%" value={f.perdida} error={er("daily_loss_pct")} onChange={(v) => set("perdida", v)} />
+          <CampoNumero label="Riesgo máximo por operación" sufijo="%" value={f.riesgo} error={er("max_risk_pct")} onChange={(v) => set("riesgo", v)} />
+          <CampoNumero label="R:R mínimo" value={f.rr} error={er("min_rr")} onChange={(v) => set("rr", v)} />
         </div>
       </Tarjeta>
 
@@ -182,15 +192,15 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
             checked={f.expira}
             onChange={(v) => set("expira", v)}
           />
-          <CampoNumero label="Pausa tras una pérdida" sufijo="min" value={f.pausa} onChange={(v) => set("pausa", v)} />
-          <CampoNumero label="Pérdidas seguidas para parar el día" value={f.racha} onChange={(v) => set("racha", v)} />
+          <CampoNumero label="Pausa tras una pérdida" sufijo="min" value={f.pausa} error={er("pause_after_loss_min")} onChange={(v) => set("pausa", v)} />
+          <CampoNumero label="Pérdidas seguidas para parar el día" value={f.racha} error={er("stop_day_consecutive_losses")} onChange={(v) => set("racha", v)} />
           <Chips legend="Emociones que paran el día" opciones={EMOCIONES} valor={f.emociones} onChange={(v) => set("emociones", v)} />
         </div>
       </Tarjeta>
 
       <Tarjeta titulo="Noticias">
         <div className="space-y-3">
-          <CampoNumero label="Minutos de bloqueo alrededor de la noticia" sufijo="min" value={f.noticiasMin} onChange={(v) => set("noticiasMin", v)} />
+          <CampoNumero label="Minutos de bloqueo alrededor de la noticia" sufijo="min" value={f.noticiasMin} error={er("news_block_min")} onChange={(v) => set("noticiasMin", v)} />
           <Chips legend="Impactos que bloquean" opciones={IMPACTOS} valor={f.impactos} onChange={(v) => set("impactos", v)} />
           <Interruptor
             label="Bloquear si no hay calendario"
@@ -215,12 +225,12 @@ export function FormularioReglas({ inicial, alGuardar }: { inicial: Reglas; alGu
           {f.perfiles.map((p, i) => (
             <fieldset key={i} className="space-y-3 rounded-xl border border-borde p-3">
               <legend className="px-1 text-sm font-medium text-neutral-300">Perfil {i + 1}</legend>
-              <Campo label="Nombre" value={p.name} onChange={(v) => setPerfil(i, { name: v })} />
+              <Campo label="Nombre" error={erP(i, "name")} value={p.name} onChange={(v) => setPerfil(i, { name: v })} />
               <div className="grid grid-cols-2 gap-3">
-                <CampoNumero label="Balance mín." sufijo="USD" value={p.min} onChange={(v) => setPerfil(i, { min: v })} />
-                <CampoNumero label="Balance máx." sufijo="USD" placeholder="sin tope" value={p.max} onChange={(v) => setPerfil(i, { max: v })} />
-                <CampoNumero label="Ops/día" value={p.ops} onChange={(v) => setPerfil(i, { ops: v })} />
-                <CampoNumero label="Riesgo máx." sufijo="%" value={p.riesgo} onChange={(v) => setPerfil(i, { riesgo: v })} />
+                <CampoNumero label="Balance mín." sufijo="USD" value={p.min} error={erP(i, "min_balance")} onChange={(v) => setPerfil(i, { min: v })} />
+                <CampoNumero label="Balance máx." sufijo="USD" placeholder="sin tope" value={p.max} error={erP(i, "max_balance")} onChange={(v) => setPerfil(i, { max: v })} />
+                <CampoNumero label="Ops/día" value={p.ops} error={erP(i, "max_trades_day")} onChange={(v) => setPerfil(i, { ops: v })} />
+                <CampoNumero label="Riesgo máx." sufijo="%" value={p.riesgo} error={erP(i, "max_risk_pct")} onChange={(v) => setPerfil(i, { riesgo: v })} />
               </div>
               <Chips legend="Tipos permitidos" opciones={TIPOS} valor={p.tipos} onChange={(v) => setPerfil(i, { tipos: v })} />
               <Boton type="button" variante="fantasma" onClick={() => set("perfiles", f.perfiles.filter((_, j) => j !== i))}>

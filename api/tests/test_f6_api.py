@@ -287,6 +287,8 @@ def test_diario_listado_con_pnl_edicion_y_errores(db, ctx):
     assert page["total"] == 3 and len(page["items"]) == 2
     top = page["items"][0]
     assert top["position_id"] == p3 and top["pnl"] == -3.0 and top["symbol"] == "XAUUSDm" and top["side"] == "buy"
+    assert top["volume"] == 0.01 and top["price_open"] == 2000.0 and top["price_close"] == 2000.0
+    assert top["opened_at"] is not None and top["closed_at"] is not None
     assert len(c.get("/journal", params={"limit": 2, "offset": 2}).json()["items"]) == 1
     assert c.get(f"/journal/{e1.id}").json()["pnl"] == 9.0
     assert c.get("/journal", params={"limit": 0}).status_code == 422
@@ -416,15 +418,19 @@ def test_dashboard_completo(db, db_url, ctx):
     db.commit()
     d = c.get("/dashboard", params={"account_id": acc.id}).json()
     assert d["day"]["status"] == "bloqueado" and d["day"]["trades_remaining"] == 0
+    assert [r["code"] for r in d["day"]["reasons"]] == ["sin_operaciones"]
+    assert d["day"]["reasons"][0]["message"] == "Sin operaciones restantes hoy"
 
     # pérdida diaria ≥ 5 % → bloqueado aunque queden operaciones; pausa vigente → en_pausa
     ds.trades_count, ds.realized_pnl = 0, -6
     db.commit()
-    assert c.get("/dashboard", params={"account_id": acc.id}).json()["day"]["status"] == "bloqueado"
+    day = c.get("/dashboard", params={"account_id": acc.id}).json()["day"]
+    assert day["status"] == "bloqueado" and [r["code"] for r in day["reasons"]] == ["perdida_diaria"]
     ds.realized_pnl, ds.status, ds.paused_until = -1, "en_pausa", now + timedelta(minutes=20)
     db.commit()
     day = c.get("/dashboard", params={"account_id": acc.id}).json()["day"]
     assert day["status"] == "en_pausa" and day["trades_remaining"] == 2 and day["paused_until"] is not None
+    assert [r["code"] for r in day["reasons"]] == ["pausa"]
 
 
 def test_dashboard_cuenta_vacia_y_aislamiento(db, db_url, ctx):
@@ -436,3 +442,20 @@ def test_dashboard_cuenta_vacia_y_aislamiento(db, db_url, ctx):
     assert other.get("/dashboard", params={"account_id": acc.id}).status_code == 404
     assert c.get("/dashboard", params={"account_id": 99999999}).status_code == 404
     assert TestClient(create_app()).get("/dashboard", params={"account_id": acc.id}).status_code == 401
+
+
+def test_diario_filtra_por_cuenta(db, db_url, ctx):
+    u, c = ctx
+    a1, a2 = _account(db, u), _account(db, u)
+    now = datetime.now(UTC)
+    p1, p2 = _pos_id(), _pos_id()
+    _trade(db, a1, p1, 5, now - timedelta(hours=2))
+    _trade(db, a2, p2, 5, now - timedelta(hours=1))
+    _entry(db, u, a1, p1)
+    _entry(db, u, a2, p2)
+    assert c.get("/journal").json()["total"] == 2
+    r = c.get("/journal", params={"account_id": a1.id}).json()
+    assert r["total"] == 1 and [x["position_id"] for x in r["items"]] == [p1]
+    other = _client_for(db_url, _user(db))
+    assert other.get("/journal", params={"account_id": a1.id}).status_code == 404
+    assert c.get("/journal", params={"account_id": 99999999}).status_code == 404

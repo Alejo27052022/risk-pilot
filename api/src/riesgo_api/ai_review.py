@@ -210,7 +210,7 @@ def structure_plan_review(text: str, decision: str) -> dict:
     """Veredicto estructurado. El motor manda: si bloqueó el plan, el veredicto nunca es favorable."""
     d = parse_output(text)
     verdict = d.get("veredicto") if d.get("veredicto") in VERDICTS else "sin_veredicto"
-    if decision in BLOCKING:
+    if decision.upper() in BLOCKING:
         verdict = "no_alineado"
     points = _str_list(d.get("puntos_a_revisar"))
     if not d and text:

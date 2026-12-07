@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field, field_validator
 from sqlalchemy import func, select
 
 from ..deps import CurrentUser, Db
-from ..models import JournalEntry
+from ..models import Account, JournalEntry
 from ..stats import mistakes_ranking, position_summaries
 
 router = APIRouter(prefix="/journal", tags=["diario"])
@@ -64,6 +64,10 @@ class JournalOut(BaseModel):
     symbol: str | None
     side: str | None
     pnl: float | None
+    volume: float | None
+    price_open: float | None
+    price_close: float | None
+    opened_at: datetime | None
     closed_at: datetime | None
     reason: str
     mistakes: list[str]
@@ -93,6 +97,10 @@ def _out(e: JournalEntry, summ: dict | None) -> JournalOut:
         symbol=s.get("symbol"),
         side=s.get("side"),
         pnl=s.get("pnl"),
+        volume=s.get("volume"),
+        price_open=s.get("price_open"),
+        price_close=s.get("price_close"),
+        opened_at=s.get("opened_at"),
         closed_at=s.get("closed_at"),
         reason=e.reason,
         mistakes=list(e.mistakes or []),
@@ -120,16 +128,17 @@ def list_entries(
     user: CurrentUser,
     limit: Annotated[int, Query(ge=1, le=100)] = 20,
     offset: Annotated[int, Query(ge=0)] = 0,
+    account_id: int | None = None,
 ):
-    total = db.scalar(select(func.count()).select_from(JournalEntry).where(JournalEntry.user_id == user.id)) or 0
+    where = [JournalEntry.user_id == user.id]
+    if account_id is not None:
+        acc = db.get(Account, account_id)
+        if acc is None or acc.user_id != user.id:
+            raise HTTPException(status.HTTP_404_NOT_FOUND, "Cuenta no encontrada")
+        where.append(JournalEntry.account_id == account_id)
+    total = db.scalar(select(func.count()).select_from(JournalEntry).where(*where)) or 0
     entries = list(
-        db.scalars(
-            select(JournalEntry)
-            .where(JournalEntry.user_id == user.id)
-            .order_by(JournalEntry.id.desc())
-            .limit(limit)
-            .offset(offset)
-        )
+        db.scalars(select(JournalEntry).where(*where).order_by(JournalEntry.id.desc()).limit(limit).offset(offset))
     )
     summ = _summaries(db, entries)
     return JournalPage(total=total, items=[_out(e, summ.get((e.account_id, e.position_id))) for e in entries])

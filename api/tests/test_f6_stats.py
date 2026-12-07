@@ -75,3 +75,24 @@ def test_expectativa_por_estrategia():
     assert r["H7"]["expectancy_r"] == 0.5 and r["H7"]["n_with_risk"] == 2
     assert round(r["H7"]["win_rate"], 4) == round(2 / 3, 4)
     assert r[NO_STRATEGY]["n_trades"] == 1 and r[NO_STRATEGY]["expectancy_r"] is None
+
+
+def test_motivos_del_dia_con_codigos_estables():
+    codes = lambda *a: [r["code"] for r in day_status(*a)[1]]  # noqa: E731
+    assert codes(None, None, NOW, 2, False) == []
+    assert codes("bloqueado", None, NOW, 1, False) == ["dia_bloqueado"]
+    assert codes("en_pausa", datetime(2026, 12, 9, 4, 0, tzinfo=UTC), NOW, 1, False) == ["pausa"]
+    assert codes("permitido", None, NOW, 0, True) == ["perdida_diaria", "sin_operaciones"]
+    assert all(set(r) == {"code", "message"} for r in day_status("bloqueado", None, NOW, 0, True)[1])
+
+
+def test_day_status_usa_motivo_guardado():
+    from datetime import UTC, datetime
+
+    from riesgo_api.stats import day_status
+
+    st, why = day_status("bloqueado", None, datetime.now(UTC), 0, False, "2 pérdidas seguidas")
+    assert st == "bloqueado"
+    assert [r["message"] for r in why] == ["2 pérdidas seguidas", "Sin operaciones restantes hoy"]
+    _, why = day_status("bloqueado", None, datetime.now(UTC), 0, False, "Ya hiciste 2 de 2 operaciones permitidas hoy")
+    assert [r["message"] for r in why] == ["Ya hiciste 2 de 2 operaciones permitidas hoy"]

@@ -349,3 +349,18 @@ def test_job_semanal_error_api_no_rompe(db):
     fc = FakeClient(error=_status_error(anthropic.RateLimitError, 429))
     weekly_review(Reviewer(fc, _settings()))  # no lanza
     assert db.scalar(select(AiReview).where(AiReview.user_id == u.id)) is None
+
+
+def test_lista_de_revisiones_incluye_veredicto(client, db, fake):
+    u = _login(client, db)
+    ok, blocked = _plan(db, u, "permitido"), _plan(db, u, "bloqueado")
+    for p in (ok, blocked):
+        assert client.post("/ai/review-plan", json={"plan_id": p.id}).status_code == 200
+    db.add(AiReview(user_id=u.id, kind="semanal", model="m", input={}, output="{}"))
+    db.commit()
+    by_kind = {}
+    for x in client.get("/ai/reviews").json():
+        by_kind.setdefault((x["kind"], x["ref_id"]), x["verdict"])
+    assert by_kind[("plan", ok.id)] == "alineado"
+    assert by_kind[("plan", blocked.id)] == "no_alineado"  # el motor manda
+    assert by_kind[("semanal", None)] is None

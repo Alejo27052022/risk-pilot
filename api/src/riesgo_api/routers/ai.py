@@ -52,6 +52,7 @@ class ReviewSummary(BaseModel):
     input_tokens: int | None
     output_tokens: int | None
     created_at: datetime
+    verdict: str | None = None  # solo revisiones de plan; None en semanales
 
 
 class ReviewDetail(ReviewSummary):
@@ -120,11 +121,22 @@ def list_reviews(
     db: Db,
     kind: Literal["plan", "semanal"] | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 50,
-) -> list[AiReview]:
+) -> list[ReviewSummary]:
     q = select(AiReview).where(AiReview.user_id == user.id)
     if kind:
         q = q.where(AiReview.kind == kind)
-    return list(db.scalars(q.order_by(AiReview.created_at.desc(), AiReview.id.desc()).limit(limit)))
+    rows = list(db.scalars(q.order_by(AiReview.created_at.desc(), AiReview.id.desc()).limit(limit)))
+    plan_ids = {r.ref_id for r in rows if r.kind == "plan" and r.ref_type == "trade_plan" and r.ref_id}
+    decisions = {
+        i: d for i, d in db.execute(select(TradePlanRow.id, TradePlanRow.decision).where(TradePlanRow.id.in_(plan_ids)))
+    }
+    out = []
+    for r in rows:
+        item = ReviewSummary.model_validate(r, from_attributes=True)
+        if r.kind == "plan":
+            item.verdict = structure_plan_review(r.output, decisions.get(r.ref_id, ""))["veredicto"]
+        out.append(item)
+    return out
 
 
 @router.get("/reviews/{review_id}", response_model=ReviewDetail)

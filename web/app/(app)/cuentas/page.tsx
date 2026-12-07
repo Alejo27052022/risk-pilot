@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { AltaCuenta } from "@/components/cuentas/alta";
-import { Aviso, Boton, Cargando, Encabezado, ErrorCaja, Tarjeta, Vacio } from "@/components/ui";
+import { Aviso, Boton, Cargando, Dato, Encabezado, ErrorCaja, Tarjeta, Vacio } from "@/components/ui";
 import { api, ApiError, type S } from "@/lib/api";
-import { fecha } from "@/lib/format";
+import { fecha, usd } from "@/lib/format";
 import { useApi } from "@/lib/use-api";
 
 export default function CuentasPage() {
@@ -51,6 +51,10 @@ export default function CuentasPage() {
               >
                 {a.is_demo ? "Demo" : "Real"}
               </span>
+            </div>
+            <div className="mt-3 grid grid-cols-2 gap-3">
+              <Dato etiqueta="Balance" valor={a.balance != null ? usd(a.balance) : "—"} />
+              <Dato etiqueta="Equity" valor={a.equity != null ? usd(a.equity) : "—"} />
             </div>
             <p className="mt-2 text-sm text-tenue">
               Última sincronización: {a.last_sync_at ? fecha(a.last_sync_at) : "nunca"} · Contraseña{" "}

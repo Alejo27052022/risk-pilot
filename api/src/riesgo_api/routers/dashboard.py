@@ -3,6 +3,7 @@ from typing import Annotated
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, HTTPException, Query, status
+from pydantic import BaseModel
 from sqlalchemy import func, select
 
 from riesgo_core.enums import Partition
@@ -36,6 +37,74 @@ OUT_OF_SAMPLE = (Partition.VALIDACION.value, Partition.RESERVA.value)
 MAX_CURVE_POINTS = 500
 
 
+class ReasonOut(BaseModel):
+    code: str
+    message: str
+
+
+class PnlDayOut(BaseModel):
+    day: str
+    pnl: float
+
+
+class PnlPeriodsOut(BaseModel):
+    day: float
+    week: float
+    month: float
+    by_day: list[PnlDayOut]
+
+
+class CurvePointOut(BaseModel):
+    at: datetime
+    balance: float
+    equity: float
+
+
+class DayOut(BaseModel):
+    status: str
+    reasons: list[ReasonOut]
+    paused_until: datetime | None
+    trades_used: int
+    trades_limit: int
+    trades_remaining: int
+    profile: str | None
+    daily_loss_limit_pct: float
+    timezone: str
+
+
+class MistakeCountOut(BaseModel):
+    mistake: str
+    count: int
+
+
+class BacktestRowOut(BaseModel):
+    partition: str
+    symbol: str
+    n_trades: int
+    expectancy_r: float | None
+
+
+class StrategyRowOut(BaseModel):
+    strategy: str
+    n_trades: int
+    win_rate: float
+    total_pnl: float
+    avg_pnl: float
+    expectancy_r: float | None
+    n_with_risk: int
+    backtest: list[BacktestRowOut]
+
+
+class DashboardOut(BaseModel):
+    account_id: int
+    balance: float | None
+    pnl: PnlPeriodsOut
+    balance_curve: list[CurvePointOut]
+    day: DayOut
+    mistakes: list[MistakeCountOut]
+    strategies: list[StrategyRowOut]
+
+
 def _backtests(db: Db, keys: list[str]) -> dict[str, list[dict]]:
     """Último backtest fuera de muestra (validación y reserva) por estrategia."""
     rows = db.execute(
@@ -56,7 +125,7 @@ def _backtests(db: Db, keys: list[str]) -> dict[str, list[dict]]:
     return out
 
 
-@router.get("")
+@router.get("", response_model=DashboardOut)
 def dashboard(
     account_id: int,
     db: Db,
@@ -127,7 +196,9 @@ def dashboard(
     limit = min(cfg.max_trades_day, profile.max_trades_day) if profile else cfg.max_trades_day
     remaining = trades_remaining(limit, used)
     loss_hit = start_balance > 0 and day_pnl <= -(cfg.daily_loss_pct / 100) * start_balance
-    st, why = day_status(ds.status if ds else None, ds.paused_until if ds else None, now, remaining, loss_hit)
+    st, why = day_status(
+        ds.status if ds else None, ds.paused_until if ds else None, now, remaining, loss_hit, ds.reason if ds else ""
+    )
     day = {
         "status": st.value,
         "reasons": why,
